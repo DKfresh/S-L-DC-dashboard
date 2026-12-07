@@ -378,7 +378,7 @@
           <button data-preset="wtd">This Week (WTD)</button>
           <button data-preset="last4">Last 4 Weeks</button>
           <button data-preset="last8">Last 8 Weeks</button>
-          <button data-preset="all">All (Jan–Sep)</button>
+          <button data-preset="all">All</button>
         </div>
         <div class="slicer-dates">
           <label>From <input type="date" id="rangeStart"></label>
@@ -1133,25 +1133,33 @@
     applyRange(def[0], def[1], def[2]);
   })();
 
-  // ---- Units Shipped vs Received, 9-week trend (Daily Summary for Georgia DC.csv) ----
-  var SHIP_TREND = [
-    {wk:"07/11", days:5, shipped:46176, received:19341},
-    {wk:"07/18", days:6, shipped:38758, received:19786},
-    {wk:"07/25", days:5, shipped:37927, received:17725},
-    {wk:"08/01", days:6, shipped:29634, received:52583},
-    {wk:"08/08", days:6, shipped:26437, received:36580},
-    {wk:"08/15", days:6, shipped:23018, received:48542},
-    {wk:"08/22", days:5, shipped:27861, received:27415},
-    {wk:"08/29", days:6, shipped:36846, received:45375},
-    {wk:"09/05", days:3, shipped:21174, received:17016, wtd:true}
-  ];
+  // ---- Units Shipped vs Received, 9-week trend (computed live from DAILY, last 9 fiscal weeks) ----
+  var SHIP_TREND = (function(){
+    var byWeek = {};
+    DAILY.forEach(function(d){
+      if(!byWeek[d.wk]) byWeek[d.wk] = {wk:d.wk, days:0, shipped:0, received:0};
+      byWeek[d.wk].days += 1;
+      byWeek[d.wk].shipped += d.us;
+      byWeek[d.wk].received += d.ur;
+    });
+    var weeks = Object.keys(byWeek).sort().map(function(k){ return byWeek[k]; });
+    var last9 = weeks.slice(-9);
+    var fullLens = {}; // typical full length per weekday-count pattern: treat max days seen as "full"
+    var maxDays = Math.max.apply(null, weeks.map(function(w){ return w.days; }));
+    last9.forEach(function(w){
+      var dt = new Date(w.wk + 'T00:00:00');
+      w.label = (dt.getMonth()+1).toString().padStart(2,'0') + '/' + dt.getDate().toString().padStart(2,'0');
+      w.wtd = w.days < maxDays;
+    });
+    return last9;
+  })();
   (function(){
     var max = Math.max.apply(null, SHIP_TREND.map(function(d){ return Math.max(d.shipped, d.received); }));
     var el = document.getElementById('shipTrend');
     el.innerHTML = SHIP_TREND.map(function(d){
       var wShip = (d.shipped/max*100).toFixed(1);
       var wRecv = (d.received/max*100).toFixed(1);
-      var label = d.wk + (d.wtd ? ' (WTD, ' + d.days + 'd)' : '');
+      var label = d.label + (d.wtd ? ' (' + d.days + 'd)' : '');
       return '<div style="display:grid; grid-template-columns:96px 1fr; gap:10px; align-items:center; padding:5px 0; border-top:1px solid var(--line);">' +
         '<div style="font-size:11.5px; font-weight:600; color:var(--ink-soft); font-family:\'IBM Plex Mono\';">' + label + '</div>' +
         '<div style="display:flex; flex-direction:column; gap:3px;">' +
