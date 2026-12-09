@@ -443,7 +443,7 @@
     <section class="card" style="margin-bottom:14px;">
       <div class="slicer-bar">
         <div class="slicer-presets" id="soSlicerPresets">
-          <button data-preset="all" class="active">All September</button>
+          <button data-preset="all" class="active">All Data</button>
           <button data-preset="last7">Last 7 Days</button>
           <button data-preset="last14">Last 14 Days</button>
         </div>
@@ -1109,7 +1109,8 @@
     function presetRange(preset){
       if(preset === 'last7') return [addDays(maxDate,-6), maxDate, 'Last 7 days'];
       if(preset === 'last14') return [addDays(maxDate,-13), maxDate, 'Last 14 days'];
-      return [minDate, maxDate, 'All September'];
+      var mon = new Date(minDate + 'T00:00:00').toLocaleString('en-US', {month:'long'});
+      return [minDate, maxDate, 'All ' + mon + ' ' + minDate.slice(0,4)];
     }
 
     document.getElementById('soSlicerPresets').addEventListener('click', function(e){
